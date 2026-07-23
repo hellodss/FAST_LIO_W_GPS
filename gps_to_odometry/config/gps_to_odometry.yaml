@@ -1,0 +1,23 @@
+input_topic: gps/fix
+output_topic: odometry/gps
+odom_frame: odom
+child_frame: gps_link
+zero_altitude: false
+publish_tf: false
+reject_no_fix: true
+
+# Heading is resolved here, before FAST-LIO consumes /odometry/gps:
+#   auto   - use a reliable IMU orientation, otherwise fall back to GPS course
+#   imu    - require a reliable absolute IMU orientation
+#   course - ignore IMU orientation and drive straight forward to initialize
+heading_source: auto
+imu_topic: imu/data
+# Fixed correction for IMU mounting yaw and magnetic-declination calibration.
+imu_yaw_offset: 0.0
+course_min_distance: 5.0
+
+# Leave these unset to use the first valid GPS fix as (0, 0, 0).
+# For a repeatable map origin, uncomment all three values.
+# origin_latitude: 31.230400
+# origin_longitude: 121.473700
+# origin_altitude: 0.0

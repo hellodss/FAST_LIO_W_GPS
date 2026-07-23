@@ -1,0 +1,73 @@
+<launch>
+  <!-- Keep the simulation self-contained and avoid blocking on Gazebo Fuel. -->
+  <env name="GAZEBO_MODEL_DATABASE_URI" value=""/>
+  <arg name="gui" default="true"/>
+  <arg name="paused" default="false"/>
+  <arg name="use_gps_odometry" default="true"/>
+  <arg name="gps_heading_source" default="auto"/>
+  <!-- Ideal GPS by default. Set non-zero standard deviations to simulate a
+       real receiver, for example 0.30 m horizontal and 0.60 m vertical. -->
+  <arg name="gps_horizontal_noise_stddev" default="0.0"/>
+  <arg name="gps_vertical_noise_stddev" default="0.0"/>
+  <arg name="publish_wheel_tf" default="true"/>
+  <arg name="cmd_vel_timeout" default="1.0"/>
+  <arg name="max_linear_acceleration" default="1.0"/>
+  <arg name="max_angular_acceleration" default="2.0"/>
+  <arg name="x" default="0.0"/><arg name="y" default="0.0"/><arg name="z" default="0.31"/>
+  <arg name="yaw" default="0.0"/>
+
+  <param name="use_sim_time" value="true"/>
+  <param name="robot_description"
+         command="$(find xacro)/xacro $(find sim_env)/urdf/sim_car.urdf.xacro publish_wheel_tf:=$(arg publish_wheel_tf)"/>
+
+  <!-- Gazebo world and wheel odometry share the same origin in this simulation. -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="world_to_odom"
+        args="0 0 0 0 0 0 world odom"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find sim_env)/worlds/outdoor_test.world"/>
+    <arg name="gui" value="$(arg gui)"/><arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/><arg name="verbose" value="false"/>
+  </include>
+
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_sim_car" output="screen"
+        args="-urdf -param robot_description -model sim_car -x $(arg x) -y $(arg y) -z $(arg z) -Y $(arg yaw)"/>
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher"/>
+
+  <node pkg="sim_env" type="cmd_vel_watchdog_node" name="cmd_vel_watchdog" output="screen">
+    <param name="input_topic" value="/cmd_vel"/><param name="output_topic" value="/sim/cmd_vel"/>
+    <param name="timeout" value="$(arg cmd_vel_timeout)"/>
+    <param name="publish_rate" value="50.0"/>
+    <param name="max_linear_acceleration" value="$(arg max_linear_acceleration)"/>
+    <param name="max_angular_acceleration" value="$(arg max_angular_acceleration)"/>
+  </node>
+
+  <node pkg="sim_env" type="velodyne_adapter_node" name="velodyne_adapter" output="screen">
+    <param name="input_topic" value="/sim/lidar/points_raw"/>
+    <param name="output_topic" value="/velodyne_points"/>
+    <param name="scan_lines" value="32"/><param name="horizontal_samples" value="360"/>
+  </node>
+
+  <node pkg="sim_env" type="sim_gps_node" name="sim_gps" output="screen">
+    <param name="model_name" value="sim_car"/><param name="gps_frame" value="gps_link"/>
+    <param name="origin_latitude" value="31.2304"/><param name="origin_longitude" value="121.4737"/>
+    <param name="origin_altitude" value="10.0"/>
+    <param name="horizontal_noise_stddev" value="$(arg gps_horizontal_noise_stddev)"/>
+    <param name="vertical_noise_stddev" value="$(arg gps_vertical_noise_stddev)"/>
+    <param name="publish_rate" value="10.0"/>
+  </node>
+
+  <node if="$(arg use_gps_odometry)" pkg="gps_to_odometry" type="gps_to_odometry_node"
+        name="gps_to_odometry" output="screen">
+    <param name="input_topic" value="/gps/fix"/><param name="output_topic" value="/odometry/gps"/>
+    <param name="imu_topic" value="/imu/data"/>
+    <param name="heading_source" value="$(arg gps_heading_source)"/>
+    <param name="course_min_distance" value="5.0"/>
+    <!-- The configured geodetic origin is the Gazebo world origin, so the ENU
+         position is already expressed in world coordinates. -->
+    <param name="odom_frame" value="world"/><param name="child_frame" value="gps_link"/>
+    <param name="zero_altitude" value="false"/><param name="publish_tf" value="false"/>
+    <param name="origin_latitude" value="31.2304"/><param name="origin_longitude" value="121.4737"/>
+    <param name="origin_altitude" value="10.0"/>
+  </node>
+</launch>

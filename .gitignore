@@ -1,0 +1,21 @@
+# ROS bags and large datasets
+*.bag
+*.bag.active
+
+# Python runtime files
+__pycache__/
+*.py[cod]
+
+# FAST-LIO runtime outputs
+FAST-LIO/Log/*.txt
+FAST-LIO/Log/*.csv
+FAST-LIO/PCD/*
+!FAST-LIO/PCD/1
+*.pcd
+
+# Crash dumps and editor metadata
+core
+core.*
+.idea/
+.vscode/
+*~

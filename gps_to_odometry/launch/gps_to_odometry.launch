@@ -1,0 +1,16 @@
+<launch>
+  <arg name="gps_topic" default="/gps/fix"/>
+  <arg name="odom_topic" default="/odometry/gps"/>
+  <arg name="imu_topic" default="/imu/data"/>
+  <arg name="heading_source" default="auto"/>
+  <arg name="config" default="$(find gps_to_odometry)/config/gps_to_odometry.yaml"/>
+
+  <node pkg="gps_to_odometry" type="gps_to_odometry_node"
+        name="gps_to_odometry" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+    <param name="input_topic" value="$(arg gps_topic)"/>
+    <param name="output_topic" value="$(arg odom_topic)"/>
+    <param name="imu_topic" value="$(arg imu_topic)"/>
+    <param name="heading_source" value="$(arg heading_source)"/>
+  </node>
+</launch>

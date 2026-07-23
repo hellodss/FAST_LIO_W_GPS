@@ -1,0 +1,36 @@
+<launch>
+  <node pkg="gps_to_odometry" type="gps_to_odometry_node"
+        name="gps_to_odometry_imu_test" output="screen">
+    <param name="input_topic" value="/test/gps_imu/fix"/>
+    <param name="imu_topic" value="/test/gps_imu/imu"/>
+    <param name="output_topic" value="/test/gps_imu/odometry"/>
+    <param name="odom_frame" value="test_enu"/>
+    <param name="child_frame" value="test_gps_link"/>
+    <param name="origin_latitude" value="31.2304"/>
+    <param name="origin_longitude" value="121.4737"/>
+    <param name="origin_altitude" value="10.0"/>
+    <param name="heading_source" value="imu"/>
+    <param name="imu_max_age" value="1.0"/>
+    <param name="imu_max_yaw_variance" value="0.25"/>
+  </node>
+
+  <node pkg="gps_to_odometry" type="gps_to_odometry_node"
+        name="gps_to_odometry_course_test" output="screen">
+    <param name="input_topic" value="/test/gps_course/fix"/>
+    <param name="output_topic" value="/test/gps_course/odometry"/>
+    <param name="odom_frame" value="test_enu"/>
+    <param name="child_frame" value="test_gps_link"/>
+    <param name="origin_latitude" value="31.2304"/>
+    <param name="origin_longitude" value="121.4737"/>
+    <param name="origin_altitude" value="10.0"/>
+    <param name="heading_source" value="course"/>
+    <param name="course_min_distance" value="1.0"/>
+    <param name="course_min_linearity" value="0.9"/>
+    <param name="course_sample_distance" value="0.05"/>
+  </node>
+
+  <test test-name="navsat_transform_ros"
+        pkg="gps_to_odometry"
+        type="test_navsat_transform_ros.py"
+        time-limit="30"/>
+</launch>

@@ -1,0 +1,24 @@
+<launch>
+  <include file="$(find sim_env)/launch/fastlio_demo.launch">
+    <arg name="gui" value="false"/>
+    <arg name="rviz" value="false"/>
+    <arg name="gps_constraint" value="true"/>
+    <arg name="gps_heading_source" value="auto"/>
+    <arg name="gps_horizontal_noise_stddev" value="0.0"/>
+    <arg name="gps_vertical_noise_stddev" value="0.0"/>
+  </include>
+
+  <test test-name="gps_fusion_regression"
+        pkg="sim_env"
+        type="test_gps_fusion_regression.py"
+        time-limit="240">
+    <param name="startup_timeout" value="75.0"/>
+    <param name="relative_pose_delta" value="1.0"/>
+    <param name="minimum_distance" value="8.0"/>
+    <param name="maximum_ate_rmse" value="0.35"/>
+    <param name="maximum_ate" value="0.8"/>
+    <param name="maximum_rpe_translation_rmse" value="0.20"/>
+    <param name="maximum_rpe_yaw_rmse_degrees" value="5.0"/>
+    <param name="bag_directory" value="/tmp/fastlio_gps_regression"/>
+  </test>
+</launch>

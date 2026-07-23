@@ -1,0 +1,7 @@
+<library path="lib/libgps_to_odometry_nodelet">
+  <class name="gps_to_odometry/NavSatTransformNodelet"
+         type="gps_to_odometry::NavSatTransformNodelet"
+         base_class_type="nodelet::Nodelet">
+    <description>NavSatFix to local ENU odometry converter.</description>
+  </class>
+</library>

@@ -1,0 +1,30 @@
+common:
+  lid_topic: /ouster/points
+  imu_topic: /ouster/imu
+  time_sync_en: false
+
+preprocess:
+  lidar_type: 3
+  scan_line: 128
+  blind: 1.0
+
+mapping:
+  acc_cov: 0.1
+  gyr_cov: 0.1
+  b_acc_cov: 0.0001
+  b_gyr_cov: 0.0001
+  fov_degree: 180
+  det_range: 120.0
+
+  # PointCloud2 is expressed in os_sensor. The recorded TF is:
+  # os_sensor -> os_imu = [-0.002441, -0.009725, 0.007533], identity.
+  # FAST-LIO expects the transform that maps LiDAR-frame points into IMU.
+  extrinsic_T: [0.002441, 0.009725, -0.007533]
+  extrinsic_R: [1.0, 0.0, 0.0,
+                0.0, 1.0, 0.0,
+                0.0, 0.0, 1.0]
+
+publish:
+  scan_publish_en: true
+  dense_publish_en: false
+  scan_bodyframe_pub_en: false

@@ -1,0 +1,45 @@
+<launch>
+  <arg name="gui" default="true"/><arg name="rviz" default="true"/>
+  <arg name="max_linear_acceleration" default="1.0"/>
+  <arg name="max_angular_acceleration" default="2.0"/>
+  <arg name="laser_point_cov" default="0.005"/>
+  <arg name="imu_acc_cov" default="0.05"/>
+  <arg name="imu_gyr_cov" default="0.01"/>
+  <arg name="gps_constraint" default="true"/>
+  <arg name="gps_heading_source" default="auto"/>
+  <arg name="gps_horizontal_noise_stddev" default="0.0"/>
+  <arg name="gps_vertical_noise_stddev" default="0.0"/>
+  <arg name="spawn_yaw" default="0.0"/>
+  <include file="$(find sim_env)/launch/sim.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="publish_wheel_tf" value="false"/>
+    <arg name="max_linear_acceleration" value="$(arg max_linear_acceleration)"/>
+    <arg name="max_angular_acceleration" value="$(arg max_angular_acceleration)"/>
+    <arg name="yaw" value="$(arg spawn_yaw)"/>
+    <arg name="gps_heading_source" value="$(arg gps_heading_source)"/>
+    <arg name="gps_horizontal_noise_stddev" value="$(arg gps_horizontal_noise_stddev)"/>
+    <arg name="gps_vertical_noise_stddev" value="$(arg gps_vertical_noise_stddev)"/>
+  </include>
+
+  <!-- Connect the FAST-LIO body frame to the simulated robot without giving
+       base_footprint two TF parents. IMU is 0.37 m above base_footprint. -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="camera_init_to_world"
+        args="0 0 0 0 0 0 camera_init world"/>
+  <node pkg="tf2_ros" type="static_transform_publisher" name="body_to_base_footprint"
+        args="0 0 -0.37 0 0 0 body base_footprint"/>
+
+  <rosparam command="load" file="$(find sim_env)/config/fastlio_sim.yaml"/>
+  <param name="mapping/laser_point_cov" value="$(arg laser_point_cov)"/>
+  <param name="mapping/acc_cov" value="$(arg imu_acc_cov)"/>
+  <param name="mapping/gyr_cov" value="$(arg imu_gyr_cov)"/>
+  <param name="gps_odometry/enable" value="$(arg gps_constraint)"/>
+  <param name="feature_extract_enable" value="false"/>
+  <param name="point_filter_num" value="1"/><param name="max_iteration" value="3"/>
+  <param name="filter_size_surf" value="0.18"/><param name="filter_size_map" value="0.18"/>
+  <param name="cube_side_length" value="500"/><param name="runtime_pos_log_enable" value="false"/>
+  <param name="pcd_save_enable" value="false"/>
+  <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen" required="true"/>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find sim_env)/config/fastlio_sim.rviz"/>
+</launch>

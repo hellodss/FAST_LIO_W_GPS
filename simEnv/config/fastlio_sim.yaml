@@ -1,0 +1,71 @@
+common:
+  lid_topic: /velodyne_points
+  imu_topic: /imu/data
+  time_sync_en: false
+  # Never let computation lag grow without bound; skip stale scans if needed.
+  max_lidar_buffer: 3
+
+preprocess:
+  lidar_type: 2
+  scan_line: 32
+  blind: 0.5
+  # Gazebo ray clouds are instantaneous: do not synthesize point times or
+  # perform rolling-scan point-level motion compensation.
+  point_time_enable: false
+
+mapping:
+  # The simulated IMU is low-noise. Trust its velocity propagation more than
+  # the highly correlated point-to-plane residuals from large Gazebo planes.
+  acc_cov: 0.05
+  gyr_cov: 0.01
+  b_acc_cov: 0.0001
+  b_gyr_cov: 0.0001
+  # A dense regular Gazebo scan contains many correlated returns. The upstream
+  # 0.001 weight makes those returns unrealistically overconfident and can pull
+  # forward velocity back toward an old wall/ground alignment. A value that is
+  # too large, however, misses stopping motion; 0.005 balances both effects.
+  laser_point_cov: 0.005
+  # Ignore the model-spawn/ground-contact transient; 400 samples is ~2 s at
+  # the simulated 200 Hz IMU rate. Keep the vehicle stopped until initialized.
+  imu_init_samples: 400
+  # LiDAR and IMU are rigidly defined by the URDF; online calibration drifts
+  # in the mostly planar simulation and degrades translation accuracy.
+  extrinsic_est_en: false
+  fov_degree: 180
+  det_range: 80.0
+  extrinsic_T: [0.0, 0.0, 0.30]
+  extrinsic_R: [1.0, 0.0, 0.0,
+                0.0, 1.0, 0.0,
+                0.0, 0.0, 1.0]
+
+# Use GPS odometry as the only external observation in the FAST-LIO front end.
+# gps_to_odometry is responsible for resolving heading before fusion starts.
+gps_odometry:
+  enable: true
+  topic: /odometry/gps
+  # Vector from the FAST-LIO IMU origin to the GPS antenna, expressed in the
+  # IMU/body frame. URDF: IMU [0,0,0.17], GPS [-0.15,0,0.25] in base_link.
+  lever_arm: [-0.15, 0.0, 0.08]
+  max_age: 0.15
+  # Fit a line through 15 recent innovations and evaluate it at the current
+  # time. This retains noise averaging without the ~0.7 s delay of a plain
+  # moving average. GPS remains a drift reference, not the motion source.
+  position_gain: 0.22
+  max_position_correction: 0.30
+  max_xy_variance: 4.0
+  innovation_gate: 3.0
+  innovation_window: 15
+  reference_variance: 0.25
+  use_z: false
+
+publish:
+  scan_publish_en: true
+  # Publish the same 0.18 m downsampled cloud used for RViz. State estimation
+  # still uses point_filter_num=1 before voxel filtering.
+  dense_publish_en: false
+  # The body-frame cloud was only needed by the PGO backend.
+  scan_bodyframe_pub_en: false
+  # Flattening the complete ikd-tree is relatively expensive; 0.5 Hz keeps
+  # RViz responsive without blocking the 20 Hz odometry loop.
+  map_publish_en: true
+  map_publish_interval: 40

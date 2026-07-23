@@ -1,0 +1,30 @@
+<launch>
+  <arg name="bag_path" default="$(find sim_env)/../Outdoor_forest_dataset.bag"/>
+  <arg name="rviz" default="true"/>
+  <arg name="rate" default="1.0"/>
+  <arg name="start" default="0.0"/>
+  <arg name="delay" default="3.0"/>
+
+  <param name="use_sim_time" value="true"/>
+  <rosparam command="load" file="$(find sim_env)/config/outdoor_forest_ouster.yaml"/>
+
+  <param name="feature_extract_enable" value="false"/>
+  <param name="point_filter_num" value="4"/>
+  <param name="max_iteration" value="3"/>
+  <param name="filter_size_surf" value="0.4"/>
+  <param name="filter_size_map" value="0.4"/>
+  <param name="cube_side_length" value="1000"/>
+  <param name="runtime_pos_log_enable" value="false"/>
+  <param name="pcd_save_enable" value="false"/>
+
+  <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping"
+        output="screen" required="true"/>
+
+  <!-- Only publish the streams required by FAST-LIO. This avoids decoding the
+       bag's large camera images and its two additional LiDAR streams. -->
+  <node pkg="rosbag" type="play" name="outdoor_forest_player" output="screen"
+        args="--clock --delay=$(arg delay) --rate=$(arg rate) --start=$(arg start) $(arg bag_path) --topics /ouster/points /ouster/imu"/>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find sim_env)/config/outdoor_forest_fastlio.rviz"/>
+</launch>
